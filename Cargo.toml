@@ -31,7 +31,7 @@ cpal = "0.18"
 ctrlc = "3"
 libc = "0.2"
 proptest = { version = "1", default-features = false, features = ["std"] }
-rtrb = "0.3"
+rtrb = "0.4"
 serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 # Pinned exactly: its build script downloads prebuilt native libraries for this version.
