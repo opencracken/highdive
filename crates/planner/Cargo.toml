@@ -1,0 +1,23 @@
+[package]
+name = "highdive-planner"
+description = "Highdive's reasoning model client: any OpenAI-compatible or Anthropic endpoint, streamed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+highdive-core = { workspace = true }
+highdive-proto = { workspace = true }
+highdive-runtime = { workspace = true }
+serde_json = { workspace = true, features = ["std"] }
+thiserror = { workspace = true, features = ["std"] }
+ureq = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["std"] }
