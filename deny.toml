@@ -1,0 +1,43 @@
+# Dependency policy, enforced by `cargo deny check` (cargo-deny 0.22).
+
+[graph]
+# The two platforms Highdive ships on. Crates that only other targets pull in,
+# such as Windows, Android or the web, are never built and are not judged.
+targets = ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Exactly what the dependency tree needs today. cargo-deny warns about an
+# entry that no crate uses any more, and that is the time to remove it.
+#
+# ISC, BSD-3-Clause and CDLA-Permissive-2.0 cover code that ships: the planner
+# links a TLS stack into the highdive binary. BSD-2-Clause, bzip2-1.0.6, MIT-0,
+# Unicode-3.0 and Zlib come with build-time code only: procedural macros, and
+# the downloader and archive readers in the sherpa-onnx-sys build script.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",        # zstd-sys
+    "BSD-3-Clause",        # aws-lc-sys, subtle, zstd, zstd-safe, zstd-sys
+    "bzip2-1.0.6",         # libbz2-rs-sys
+    "CDLA-Permissive-2.0", # webpki-roots
+    "ISC",                 # aws-lc-rs, aws-lc-sys, ring, rustls-webpki, untrusted
+    "MIT-0",               # ppmd-rust, which also offers CC0-1.0
+    "Unicode-3.0",         # unicode-ident and the ICU crates behind url
+    "Zlib",                # zlib-rs
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# The workspace crates depend on each other by path, with no version, which
+# counts as a wildcard. None of them is published, so that is allowed.
+allow-wildcard-paths = true
+
+[sources]
+# With no registry listed as allowed, crates.io remains the only one.
+unknown-registry = "deny"
+unknown-git = "deny"

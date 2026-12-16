@@ -1,0 +1,18 @@
+# Spelling check: https://github.com/crate-ci/typos
+
+[files]
+# typos passes over hidden paths unless told otherwise, and the workflows
+# under .github are hand-written like everything else.
+ignore-hidden = false
+# Generated, downloaded or recorded files: their spelling is not ours to
+# correct. proptest writes the inputs it shrank a failure to, which can be
+# any text at all, into proptest-regressions.
+extend-exclude = [
+  ".git/",
+  ".tools/",
+  "Cargo.lock",
+  "models/",
+  "proptest-regressions/",
+  "target/",
+  "traces/",
+]
