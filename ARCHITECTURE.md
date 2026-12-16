@@ -42,7 +42,7 @@ threads, no clock, no files and no sockets, so the compiler, not a reviewer,
 guarantees that the session logic is a pure function of its inputs. Two
 things follow: a recorded session replays exactly, and the same logic can run
 behind any platform layer. The CI job `no-std` (`make no-std`) checks both
-crates for `thumbv7em-none-eabihf`, a target with no operating system, so an
+crates for `aarch64-unknown-none`, a target with no operating system, so an
 accidental `std` import fails the build.
 
 **Why `unsafe` lives only in `macos`.** Every other crate has

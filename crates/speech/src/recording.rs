@@ -218,19 +218,25 @@ pub struct RecordingReport {
     pub utterances: Vec<(String, UtteranceTiming)>,
     /// The length of the recording.
     pub audio: Duration,
+    /// All the audio the recognizer was given: the recording and the
+    /// silence played around it, as an open microphone would deliver it.
+    pub processed: Duration,
     /// Processing time spent, on the wall clock.
     pub compute: Duration,
 }
 
 impl RecordingReport {
-    /// Processing time as a fraction of audio time. Below one is faster than
-    /// real time.
+    /// Processing time as a fraction of the audio that was processed. Below
+    /// one is faster than real time.
+    ///
+    /// The silence around the recording is part of the work, as it is for a
+    /// microphone, so it counts in both halves of the fraction.
     #[must_use]
     pub fn real_time_factor(&self) -> f64 {
-        if self.audio.is_zero() {
+        if self.processed.is_zero() {
             return 0.0;
         }
-        self.compute.as_secs_f64() / self.audio.as_secs_f64()
+        self.compute.as_secs_f64() / self.processed.as_secs_f64()
     }
 }
 
@@ -304,6 +310,7 @@ pub fn transcribe_recording(
     RecordingReport {
         utterances,
         audio: recording.duration(),
+        processed: recording.time_of(playback.played),
         compute: wall.now().since(started),
     }
 }
@@ -413,6 +420,11 @@ mod tests {
         let report = transcribe_recording(&mut recording, &mut recognizer, &wall);
 
         assert_eq!(report.audio, Duration::from_secs(2));
+        assert_eq!(
+            report.processed,
+            Duration::from_millis(3_500),
+            "the half second before and the second after are processed too"
+        );
         assert_eq!(report.utterances.len(), 1);
         let (text, timing) = &report.utterances[0];
         assert_eq!(text, "copy");

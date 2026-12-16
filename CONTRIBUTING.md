@@ -33,7 +33,7 @@ jobs, for example `make check JOBS=2` on a machine with little memory.
 | `deny` | Checks the dependency tree against `deny.toml` |
 | `typos` | Checks spelling across the repository |
 | `canary` | Proves the strict lints still fire on code that breaks them |
-| `no-std` | Checks `proto` and `core` without `std` (needs `rustup target add thumbv7em-none-eabihf`) |
+| `no-std` | Checks `proto` and `core` without `std` (needs `rustup target add aarch64-unknown-none`) |
 | `models` | Fetches the speech models into `./models`, verified by checksum |
 | `speech-test` | Runs every test that loads the speech models, except the benchmark (needs `make models`) |
 | `bench` | Runs the pause measurement and prints its tables (needs macOS and `make models`; about four minutes) |

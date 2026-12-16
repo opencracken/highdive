@@ -81,8 +81,10 @@ jobs:
           persist-credentials: false
       - name: Install the toolchain pinned in rust-toolchain.toml
         run: rustup toolchain install
+      # 64-bit, because the kill switch counts generations in an AtomicU64;
+      # 32-bit bare-metal targets such as thumbv7em have no 64-bit atomics.
       - name: Add the bare-metal target
-        run: rustup target add thumbv7em-none-eabihf
+        run: rustup target add aarch64-unknown-none
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}

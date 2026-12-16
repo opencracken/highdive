@@ -63,16 +63,18 @@ typos: ## Check spelling across the repository
 canary: ## Prove the strict lints still fire on code that breaks them
 	scripts/lint-canary.sh
 
-no-std: ## Check proto and core without std (needs 'rustup target add thumbv7em-none-eabihf')
-	cargo check -p highdive-proto -p highdive-core --target thumbv7em-none-eabihf --locked$(jobs)
+no-std: ## Check proto and core without std (needs 'rustup target add aarch64-unknown-none')
+	cargo check -p highdive-proto -p highdive-core --target aarch64-unknown-none --locked$(jobs)
 
 models: ## Fetch the speech models into ./models, verified by checksum
 	scripts/fetch-speech-model.sh
 
 # Every ignored test of these two crates needs the speech models. The pause
-# measurement is left to `bench`: it takes minutes and checks nothing.
+# measurement is left to `bench`: it takes minutes and checks nothing. One
+# test at a time, because two recognizers sharing the processor make each
+# other look slower than real time.
 speech-test: ## Run every test that loads the speech models, except the benchmark (needs 'make models')
-	cargo test -p highdive-speech -p highdive-cli --locked$(jobs) -- --ignored --skip pauses_inside_a_request_are_measured
+	cargo test -p highdive-speech -p highdive-cli --locked$(jobs) -- --ignored --test-threads 1 --skip pauses_inside_a_request_are_measured
 
 bench: ## Measure pauses inside sentences (needs macOS and 'make models'; about four minutes)
 	cargo test -p highdive-speech --test pauses --locked$(jobs) -- --ignored --nocapture pauses_inside_a_request_are_measured
