@@ -1,0 +1,36 @@
+[package]
+name = "highdive-cli"
+description = "The `highdive` command: diagnostics, snapshots, replay and the voice loop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "highdive"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+ctrlc = { workspace = true }
+highdive-core = { workspace = true }
+highdive-planner = { workspace = true }
+highdive-proto = { workspace = true }
+highdive-runtime = { workspace = true }
+highdive-speech = { workspace = true }
+serde_json = { workspace = true, features = ["std"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+highdive-macos = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
