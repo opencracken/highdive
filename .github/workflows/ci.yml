@@ -1,0 +1,208 @@
+# The Rust jobs run Makefile targets, so a failure here reproduces locally with
+# the same `make` command.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Naming the shell makes GitHub pass `-o pipefail`; the implicit default omits it.
+    shell: bash
+
+# Compile caches are written from main only. A pull request reads main's
+# caches; one it wrote itself would be visible to no other branch and still
+# count against the repository's cache quota. The speech models are the
+# exception: their cache step always saves after a miss, so whichever run
+# misses them stores them, on any branch.
+jobs:
+  # The full gate. The macOS platform crate compiles only here.
+  check:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Fetch the sherpa-onnx library
+        run: |
+          scripts/fetch-sherpa-lib.sh "${RUNNER_TEMP}/sherpa-onnx"
+          echo "SHERPA_ONNX_ARCHIVE_DIR=${RUNNER_TEMP}/sherpa-onnx" >> "${GITHUB_ENV}"
+      # Dependabot updates the action but not the tool versions named here.
+      - name: Install cargo-deny and typos
+        uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        with:
+          tool: cargo-deny@0.22.3,typos@1.53.0
+          fallback: none
+      - run: make check
+
+  # Everything except the macOS layer must build and pass on Linux.
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Fetch the sherpa-onnx library
+        run: |
+          scripts/fetch-sherpa-lib.sh "${RUNNER_TEMP}/sherpa-onnx"
+          echo "SHERPA_ONNX_ARCHIVE_DIR=${RUNNER_TEMP}/sherpa-onnx" >> "${GITHUB_ENV}"
+      - run: make lint test doc
+
+  # A target with no operating system proves the proto and core crates are no_std.
+  no-std:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Add the bare-metal target
+        run: rustup target add thumbv7em-none-eabihf
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: make no-std
+
+  # These tests are ignored by default because they load the real speech models.
+  speech:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Cache the speech models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: speech-models-${{ hashFiles('scripts/fetch-speech-model.sh') }}
+      - run: make models
+      - name: Fetch the sherpa-onnx library
+        run: |
+          scripts/fetch-sherpa-lib.sh "${RUNNER_TEMP}/sherpa-onnx"
+          echo "SHERPA_ONNX_ARCHIVE_DIR=${RUNNER_TEMP}/sherpa-onnx" >> "${GITHUB_ENV}"
+      - run: make speech-test
+
+  # Drives the built CLI end to end and keeps what it observed as an artifact.
+  verify:
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Cache the speech models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: speech-models-${{ hashFiles('scripts/fetch-speech-model.sh') }}
+      - run: make models
+      - name: Fetch the sherpa-onnx library
+        run: |
+          scripts/fetch-sherpa-lib.sh "${RUNNER_TEMP}/sherpa-onnx"
+          echo "SHERPA_ONNX_ARCHIVE_DIR=${RUNNER_TEMP}/sherpa-onnx" >> "${GITHUB_ENV}"
+      - name: Verify end to end
+        id: verify
+        run: make verify
+      # Evidence matters most when verification does not pass, so it is uploaded
+      # however that step ended.
+      - name: Upload the evidence
+        if: ${{ always() && steps.verify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-evidence
+          path: target/verify
+          if-no-files-found: error
+
+  # Builds the image without publishing it; release.yml is what pushes.
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The action lints with the hadolint release it bundles, which can trail
+      # the one on a developer's machine.
+      - name: Lint the Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
+
+  # Lints the files no Rust tool reads: the workflows and the shell scripts.
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Dependabot does not track this download: raise the version and the
+      # checksum together.
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          archive="${RUNNER_TEMP}/actionlint.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 --output "${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          if ! echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict; then
+            echo "::error::actionlint ${ACTIONLINT_VERSION} failed its SHA-256 check. Re-run the job; if it fails again the release asset has changed, so confirm the new digest on the actionlint release page before updating ACTIONLINT_SHA256 in .github/workflows/ci.yml."
+            exit 1
+          fi
+          mkdir -p "${RUNNER_TEMP}/actionlint"
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}/actionlint"
+          echo "${RUNNER_TEMP}/actionlint" >> "${GITHUB_PATH}"
+      - name: Lint the workflows
+        run: actionlint -color
+      # shellcheck comes with GitHub's Ubuntu images, so its version follows the image.
+      - name: Lint the shell scripts
+        run: |
+          shellcheck --version
+          shellcheck scripts/*.sh
