@@ -1,0 +1,28 @@
+# Keeps the build context down to the Rust workspace: the image build needs
+# nothing listed here, and most of it is large or changes all the time.
+
+# Build output, downloaded speech models and recorded sessions.
+target/
+models/
+traces/
+
+# Version control, CI and locally installed tools.
+.git/
+.github/
+.tools/
+
+# macOS-only sources: the image holds the Linux command alone.
+apple/
+
+# Secrets in a local environment file must never reach an image layer or a
+# shared build cache. Unlike .gitignore, a bare name here matches at the top
+# of the context only, hence the leading `**/`.
+**/.env
+**/.env.*
+
+# Docker reads these two before the build starts, not from the context. Left
+# in it, an edit to a comment in either would recompile the workspace.
+Dockerfile
+.dockerignore
+
+**/.DS_Store
