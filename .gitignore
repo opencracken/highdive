@@ -1,0 +1,17 @@
+# Build output
+/target/
+/apple/.build/
+*.dSYM/
+
+# Downloaded speech models and recorded sessions never enter the repo
+/models/
+/traces/
+
+# Local environment
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Linters installed by scripts/dev-tools.sh
+/.tools/

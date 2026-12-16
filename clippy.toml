@@ -1,0 +1,30 @@
+# Clippy configuration. Lint levels live in Cargo.toml ([workspace.lints]).
+
+# Pre-1.0: prefer the better API over a stable one.
+avoid-breaking-exported-api = false
+
+# Tests may assert with unwrap/expect/indexing and may print.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-unwrap-in-tests = true
+
+# Product and API names that are not code and need no backticks in docs.
+doc-valid-idents = [
+    "AppKit",
+    "CoreAudio",
+    "CoreGraphics",
+    "Highdive",
+    "macOS",
+    "ScreenCaptureKit",
+    "UniFFI",
+    "..", "GigaSpeech",
+]
+
+# Architecture rules the compiler can enforce for us.
+disallowed-methods = [
+    { path = "std::thread::sleep", reason = "pace by feedback, never by time: wait on a condition with a deadline" },
+    { path = "std::time::Instant::now", reason = "time is injected so sessions replay exactly: take a `Nanos` from the runtime clock" },
+    { path = "std::time::SystemTime::now", reason = "wall-clock time is not monotonic: take a `Nanos` from the runtime clock" },
+]

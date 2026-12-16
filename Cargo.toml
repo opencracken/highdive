@@ -1,0 +1,148 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+repository = "https://github.com/opencracken/highdive"
+readme = "README.md"
+keywords = ["accessibility", "automation", "voice", "agent", "macos"]
+categories = ["accessibility", "os::macos-apis"]
+publish = false
+
+[workspace.dependencies]
+# Workspace crates.
+highdive-core = { path = "crates/core" }
+highdive-macos = { path = "crates/macos" }
+highdive-planner = { path = "crates/planner" }
+highdive-proto = { path = "crates/proto" }
+highdive-runtime = { path = "crates/runtime" }
+highdive-speech = { path = "crates/speech" }
+
+# Third-party. Every entry here is a cost: justify additions in ARCHITECTURE.md.
+anyhow = "1"
+clap = { version = "4.6", features = ["derive", "env"] }
+core-foundation = "0.10"
+core-foundation-sys = "0.8"
+cpal = "0.18"
+ctrlc = "3"
+libc = "0.2"
+proptest = { version = "1", default-features = false, features = ["std"] }
+rtrb = "0.3"
+serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+# Pinned exactly: its build script downloads prebuilt native libraries for this version.
+sherpa-onnx = "=2.0.4"
+tempfile = "3"
+thiserror = { version = "2", default-features = false }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+# ---------------------------------------------------------------------------
+# Lints. Levels are `warn` here and promoted to errors by `make check` and CI
+# (`-D warnings`), so local iteration is not blocked but nothing lands dirty.
+# A suppression must be `#[expect(lint, reason = "...")]`: it states why, and
+# it turns into a warning itself the moment it is no longer needed.
+# ---------------------------------------------------------------------------
+[workspace.lints.rust]
+# `deny`, not `forbid`: the one crate that talks to C opts back in explicitly.
+# Every other crate also carries `#![forbid(unsafe_code)]`.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+non_ascii_idents = "deny"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+redundant_lifetimes = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unnameable_types = "warn"
+unreachable_pub = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.rustdoc]
+bare_urls = "warn"
+broken_intra_doc_links = "warn"
+private_intra_doc_links = "warn"
+unescaped_backticks = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+# Group members we deliberately turn off.
+module_name_repetitions = "allow" # `command::CommandError` reads fine.
+multiple_crate_versions = "allow" # Decided by dependencies; `cargo deny` reports duplicates.
+
+# No panics in shipped code paths: a panic in the action loop can leave a
+# modifier key held down on the user's machine.
+expect_used = "warn"
+get_unwrap = "warn"
+indexing_slicing = "warn"
+panic = "warn"
+panic_in_result_fn = "warn"
+string_slice = "warn"
+todo = "warn"
+unimplemented = "warn"
+unreachable = "warn"
+unwrap_in_result = "warn"
+unwrap_used = "warn"
+
+# Determinism: iteration order of hash containers varies between runs.
+iter_over_hash_type = "warn"
+
+# Unsafe hygiene (applies inside the crates that opt in to `unsafe`).
+multiple_unsafe_ops_per_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+
+# Suppressions must be explicit, reasoned, and self-expiring.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+
+# No stray output or debugging leftovers; binaries write through `io::Write`.
+dbg_macro = "warn"
+exit = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+
+# Exhaustiveness and clarity.
+clone_on_ref_ptr = "warn"
+mem_forget = "warn"
+mod_module_files = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+str_to_string = "warn"
+wildcard_enum_match_arm = "warn"
+
+# ---------------------------------------------------------------------------
+# Profiles.
+# ---------------------------------------------------------------------------
+[profile.dev]
+# Line tables keep backtraces useful at a fraction of the disk cost.
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+# Same arithmetic behaviour in debug and release: a wrapped coordinate or
+# index is a bug we want to see, not silently act on.
+overflow-checks = true
+# Unwinding (the default) is kept on purpose so the action thread can release
+# held keys and buttons before the process goes down.
+debug = "line-tables-only"
+split-debuginfo = "packed"
+
+# Used by the release workflow only: slower to build, smallest and fastest.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+strip = "debuginfo"

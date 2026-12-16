@@ -1,0 +1,6 @@
+# One exact toolchain for every developer and every CI job. Bump deliberately,
+# in its own pull request, and fix whatever new lints it brings.
+[toolchain]
+channel = "1.90.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
