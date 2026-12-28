@@ -46,7 +46,7 @@ jobs:
           echo "SHERPA_ONNX_ARCHIVE_DIR=${RUNNER_TEMP}/sherpa-onnx" >> "${GITHUB_ENV}"
       # Dependabot updates the action but not the tool versions named here.
       - name: Install cargo-deny and typos
-        uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny@0.22.3,typos@1.53.0
           fallback: none
